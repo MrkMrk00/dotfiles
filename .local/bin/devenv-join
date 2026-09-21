@@ -46,11 +46,7 @@ forward_gpg_agent() {
     local local_socket=$(gpgconf --list-dirs agent-extra-socket)
 
     # 1. Import public GPG keys (this will accidentally spawn the VM's agent)
-    gpg --export | limactl shell "$machine_name" gpg --import
-
-    # 2. FIX: Immediately kill the VM's agent that just auto-started
-    limactl shell "$machine_name" gpgconf --kill gpg-agent || true
-    limactl shell "$machine_name" rm -f "$guest_socket" || true
+    gpg --export | limactl shell "$machine_name" gpg --import --quiet
 
     ssh_rest_args="$ssh_rest_args -o StreamLocalBindUnlink=yes -R $guest_socket:$local_socket"
 

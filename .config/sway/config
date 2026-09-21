@@ -8,7 +8,7 @@ set $up k
 set $right l
 
 set $term kitty -1
-set $menu PATH="$PATH:/var/lib/flatpak/exports/bin" wmenu-run -i -f "IBM Plex Sans 14"
+set $menu PATH="$PATH:/var/lib/flatpak/exports/bin:/home/marek/.local/bin" wmenu-run -i -f "IBM Plex Sans 14"
 
 output * bg ~/Pictures/screaming-sun-wallpaper.jpg fill
 

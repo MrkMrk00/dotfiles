@@ -14,6 +14,8 @@ set incsearch
 set laststatus=2
 set mouse=a
 
+set cindent
+
 set omnifunc=syntaxcomplete#Complete
 set completeopt=fuzzy,menuone,noinsert,noselect,popup
 
