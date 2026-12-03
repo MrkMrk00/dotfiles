@@ -46,7 +46,6 @@
               zoxide
               tree-sitter
               fnm
-              asdf-vm
               awscli2
               kubectl
               kustomize
@@ -57,8 +56,10 @@
               doppler
               gh
               jq
+              yq
               mongosh
               terramate
+              apify-cli
 
               # LSPs
               stylua
@@ -66,12 +67,12 @@
               oxlint
               tsgolint
               typescript-language-server
-              python314
-              python314Packages.jedi-language-server
-              python314Packages.mypy
-              python314Packages.flake8
-              python314Packages.pip
-
+              python315
+              python315Packages.jedi-language-server
+              python315Packages.mypy
+              python315Packages.flake8
+              python315Packages.pip
+              python315Packages.cfn-lint
               go
               gopls
               golangci-lint
