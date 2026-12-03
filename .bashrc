@@ -5,11 +5,14 @@ esac
 
 if [ -z "$WAYLAND_DISPLAY" ] && [ -n "$XDG_VTNR" ] && [ "$XDG_VTNR" -eq 1 ] && shopt -q login_shell; then
     export XDG_SESSION_TYPE=wayland
-    export XDG_CURRENT_DESKTOP=sway
+    export XDG_CURRENT_DESKTOP=plasma
     export MOZ_ENABLE_WAYLAND=1
 
-    logger -t sway <<< "starting sway at $(date -u +'%Y-%m-%d %H:%M')"
-    exec dbus-run-session sway 2>&1 | logger -t sway
+    nohup pipewire &
+    eval $(ssh-agent -a "$XDG_RUNTIME_DIR/ssh-agent.socket")
+
+    logger -t desktop <<< "starting desktop environment at $(date -u +'%Y-%m-%d %H:%M')"
+    exec dbus-run-session startplasma-wayland 2>&1 | logger -t desktop
 fi
 
 HISTSIZE=100000
@@ -120,3 +123,5 @@ type fnm    > /dev/null 2>&1 && eval "$(fnm env --use-on-cd --shell bash)"
 export FZF_CTRL_R_OPTS="--reverse --height 60% --preview 'echo {2..}' --preview-window down:3:hidden:wrap --bind '?:toggle-preview'"
 export FZF_CTRL_T_OPTS="--reverse --height 60% --preview 'head -100 {}'"
 export FZF_ALT_C_OPTS="--reverse --height 60% --preview 'ls --color {}'"
+
+[[ -f "$HOME/.cargo/env" ]] && . "$HOME/.cargo/env"
