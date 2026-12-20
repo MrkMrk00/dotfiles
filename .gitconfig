@@ -1,7 +1,7 @@
 [user]
     email = mhau@outlook.cz
     name = MrkMrk00
-    signingkey = 782A08A22E71B948
+	signingkey = ACA73A50DBE17EAB
 [init]
     defaultBranch = master
 [push]
