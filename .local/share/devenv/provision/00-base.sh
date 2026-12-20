@@ -23,5 +23,12 @@ systemctl --global mask    \
     gpg-agent-ssh.socket     \
     gpg-agent.service
 
+# Lets the forwarded gpg socket replace a stale socket file instead of failing
+# the forward. Client-side StreamLocalBindUnlink only covers local forwards.
+tee /etc/ssh/sshd_config.d/devenv.conf <<'SSHD'
+StreamLocalBindUnlink yes
+SSHD
+systemctl reload ssh
+
 mkdir -p "$(dirname "$marker")"
 touch "$marker"

@@ -2,10 +2,9 @@
 
 set -euo pipefail
 
-ssh_rest_args=''
-machine_name=''
 forward_agent=1
 debug=0
+machine_name=''
 
 while [[ -n "${1:-}" ]]; do
     case "$1" in
@@ -17,41 +16,16 @@ while [[ -n "${1:-}" ]]; do
             ;;
         *)
             if [[ "$1" =~ ^- ]] || [[ -n "$machine_name" ]]; then
-                echo "unexpected argument \"$1\""
+                echo "unexpected argument \"$1\"" >&2
                 exit 1
             fi
+
             machine_name="$1"
             ;;
     esac
 
     shift 1
 done
-
-forward_gpg_agent() {
-    local machine_name="$1"
-    if ! type gpg-agent 2>&1 >/dev/null; then
-        echo 'gpg-agent is not installed, not forwarding its socket'
-        return 0
-    fi
-
-    # start agent if not running
-    if ! pgrep gpg-agent >/dev/null; then
-        ((debug)) && echo 'starting gpg-agent'
-
-        gpg-connect-agent reloadagent /bye
-        sleep 2
-    fi
-
-    local guest_socket="/run/user/$(limactl shell "$machine_name" id -u)/gnupg/S.gpg-agent"
-    local local_socket=$(gpgconf --list-dirs agent-extra-socket)
-
-    # 1. Import public GPG keys (this will accidentally spawn the VM's agent)
-    gpg --export | limactl shell "$machine_name" gpg --import --quiet
-
-    ssh_rest_args="$ssh_rest_args -o StreamLocalBindUnlink=yes -R $guest_socket:$local_socket"
-
-    return 0
-}
 
 if [[ -z "$machine_name" ]]; then
     echo 'provide the name of the machine' >&2
@@ -60,20 +34,32 @@ fi
 
 machine_status=$(limactl ls "$machine_name" --json | jq -r '.status')
 if [[ "$machine_status" != "Running" ]]; then
-    ((debug)) && echo "machine \"$machine_name\" is not running, starting..."
     limactl start "$machine_name"
 fi
 
-if (($forward_agent == 1)); then
-    ssh_rest_args="$ssh_rest_args -A"
-    forward_gpg_agent "$machine_name"
+ssh_config_path=$(limactl ls --format='{{.SSHConfigFile}}' "$machine_name")
+
+# Own control path, because lima keeps its own master (used by limactl shell)
+# and that one has no forwards. Keep in sync with devenv-ssh-close.
+ssh_args=(
+    -F "$ssh_config_path"
+    -o ControlMaster=auto
+    -o 'ControlPath=~/.ssh/devenv-%C'
+    -o ControlPersist=10m
+)
+
+if ((debug)); then
+    ssh_args+=(-v)
 fi
 
-ssh_config_path=$(limactl ls --format='{{.SSHConfigFile}}' "$machine_name")
-((debug)) && ssh_rest_args="-v $ssh_rest_args"
+if ((forward_agent)) && type gpg-connect-agent > /dev/null 2>&1; then
+    # The forwarded socket only works while the host agent runs.
+    gpg-connect-agent /bye > /dev/null
 
-((debug)) && echo "ssh_rest_args=\"$ssh_rest_args\""
-((debug)) && echo "ssh_config_path=\"$ssh_config_path\""
-((debug)) && echo "machine_name=\"$machine_name\""
+    # Lima gives the guest the same uid as the host.
+    guest_socket="/run/user/$(id -u)/gnupg/S.gpg-agent"
+    host_socket=$(gpgconf --list-dirs agent-extra-socket)
+    ssh_args+=(-A -R "$guest_socket:$host_socket")
+fi
 
-kitten ssh -F "$ssh_config_path" $ssh_rest_args "lima-$machine_name"
+kitten ssh "${ssh_args[@]}" "lima-$machine_name"
