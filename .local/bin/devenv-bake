@@ -41,21 +41,35 @@ function clone_repositories() {
 
     ssh_config_path=$(limactl ls --format='{{.SSHConfigFile}}' "$base")
 
+    # Runs in the guest. Up to 4 clones at once, quiet so the output of parallel
+    # clones does not mix. Git reads from /dev/null so it cannot eat the list.
+    local remote_script
+    remote_script=$(cat <<'REMOTE'
+mkdir -p ~/workspace
+clone_one='
+url="$1"
+name=$(basename "$url" .git)
+if [ -d "$HOME/workspace/$name" ]; then
+    exit 0
+fi
+
+git clone --quiet --single-branch --filter=blob:none "$url" "$HOME/workspace/$name" < /dev/null
+echo "cloned $name"
+'
+xargs -d '\n' -P 4 -n 1 sh -e -c "$clone_one" sh
+REMOTE
+)
+
     # Own connection without the lima master, because a reused master would
-    # ignore -A. Git reads from /dev/null so it cannot eat the list on stdin.
-    printf '%s\n' "$repositories" | ssh -A \
+    # ignore -A. A failed clone does not stop the bake, the image is still usable.
+    if ! printf '%s\n' "$repositories" | ssh -A \
         -F "$ssh_config_path" \
         -o ControlMaster=no \
         -o ControlPath=none \
         "lima-$base" \
-        'mkdir -p ~/workspace && while read -r url; do
-            name=$(basename "$url" .git)
-            if [ -d ~/workspace/"$name" ]; then
-                continue
-            fi
-
-            git clone --single-branch --filter=blob:none "$url" ~/workspace/"$name" < /dev/null
-        done'
+        "$remote_script"; then
+        echo 'some repositories failed to clone, see the errors above' >&2
+    fi
 }
 
 repositories=$(load_clone_repositories)
