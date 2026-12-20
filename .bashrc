@@ -110,9 +110,6 @@ export COREPACK_ENABLE_AUTO_PIN=0
 export COMPOSER_BIN="${HOME}/.config/composer/vendor/bin"
 
 export GPG_TTY=$(tty)
-if [ -n "$SSH_TTY" ]; then
-    export GPG_AGENT_INFO="/run/user/$(id -u)/gnupg/S.gpg-agent:0:1"
-fi
 
 export PATH="${PATH}:${HOME}/.local/bin:${GOBIN}:${COMPOSER_BIN}:${HOME}/.ghcup/bin:${HOME}/opt/lima/bin:${HOME}/.cargo/bin:/usr/sbin:/sbin:/nix/var/nix/profiles/default/bin:$HOME/.nix-profile/bin"
 

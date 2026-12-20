@@ -60,6 +60,13 @@ function clone_repositories() {
 
 repositories=$(load_clone_repositories)
 
+# Checked before the old image is deleted, so a missing key fails in seconds
+# and not after the whole provisioning.
+if [[ -n "$repositories" ]] && ! ssh-add -l > /dev/null 2>&1; then
+    echo 'repositories are configured but the ssh agent has no keys, run ssh-add first' >&2
+    exit 1
+fi
+
 if limactl list --quiet | grep -qx "$base"; then
     limactl delete --force "$base"
 fi
@@ -70,6 +77,14 @@ limactl start "$base"
 if [[ -n "$repositories" ]]; then
     clone_repositories "$repositories"
 fi
+
+# A smaller disk makes every clone faster to copy. fstrim gives the freed
+# blocks back to the qcow2 file when the disk has discard enabled.
+limactl shell "$base" /nix/var/nix/profiles/default/bin/nix-collect-garbage -d
+limactl shell "$base" sudo sh -c '
+    apt-get clean
+    fstrim -av
+'
 
 # Clones must not share identities that are created on first boot. Tailscale
 # makes a new machine key and systemd a new machine-id when they are missing.

@@ -11,6 +11,11 @@ fi
 export DEBIAN_FRONTEND=noninteractive
 
 apt-get update
+
+# Done here instead of with Lima's upgradePackages, which can run again when a
+# clone boots. The marker keeps it to the first boot of a fresh VM.
+apt-get dist-upgrade -y -o Dpkg::Options::=--force-confold
+
 apt-get install --no-install-recommends -y \
     git stow curl vim ca-certificates sudo xz-utils unzip build-essential \
     gnupg gpg-agent
