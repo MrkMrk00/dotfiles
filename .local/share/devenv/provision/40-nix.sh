@@ -10,8 +10,17 @@ fi
 
 if ! [[ -d /nix ]]; then
     sh <(curl -L https://nixos.org/nix/install) --daemon --yes
-    sudo mkdir -p /etc/nix
-    echo 'experimental-features = nix-command flakes' | sudo tee /etc/nix/nix.conf
+
+    # Append, because the installer already wrote build-users-group into this file.
+    # The larger buffer and job counts keep downloads from stalling on unpacking.
+    sudo tee -a /etc/nix/nix.conf <<'CONF'
+experimental-features = nix-command flakes
+download-buffer-size = 268435456
+max-substitution-jobs = 32
+http-connections = 50
+max-jobs = auto
+CONF
+    sudo systemctl restart nix-daemon
 fi
 
 . /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh
