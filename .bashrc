@@ -15,6 +15,18 @@ if [ -z "$WAYLAND_DISPLAY" ] && [ -n "$XDG_VTNR" ] && [ "$XDG_VTNR" -eq 1 ] && s
     exec dbus-run-session startplasma-wayland 2>&1 | logger -t desktop
 fi
 
+# devenv-join sends the secrets as KEY=VALUE lines in one variable. Each line is
+# exported as is, never evaluated, so a value cannot run code.
+if [ -n "$DEVENV_SECRETS" ]; then
+    while IFS= read -r devenv_secret; do
+        if [[ "$devenv_secret" =~ ^[A-Za-z_][A-Za-z0-9_]*= ]]; then
+            export "$devenv_secret"
+        fi
+    done <<< "$DEVENV_SECRETS"
+
+    unset devenv_secret DEVENV_SECRETS
+fi
+
 HISTSIZE=100000
 HISTFILESIZE=100000
 HISTFILE="$HOME/.bash_history"

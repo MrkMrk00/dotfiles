@@ -30,8 +30,10 @@ systemctl --global mask    \
 
 # Lets the forwarded gpg socket replace a stale socket file instead of failing
 # the forward. Client-side StreamLocalBindUnlink only covers local forwards.
+# DEVENV_SECRETS carries the secrets from devenv-join, see .bashrc.
 tee /etc/ssh/sshd_config.d/devenv.conf <<'SSHD'
 StreamLocalBindUnlink yes
+AcceptEnv DEVENV_SECRETS
 SSHD
 systemctl reload ssh
 
