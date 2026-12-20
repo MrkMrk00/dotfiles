@@ -10,20 +10,29 @@ set -euo pipefail
 #   clone_repositories='
 #   git@github.com:org/repo.git
 #   '
-. "$HOME/.local/share/devenv/lib.sh"
-
 base='devenv-base'
 template="$HOME/.local/share/devenv/trixie.lima.yaml"
+config_dir="$HOME/.config/devenv"
 
+# Sourced in a subshell, so the config cannot change variables of this script.
 function load_clone_repositories() {
-    # The URL is the first word, so a trailing comment lands in "_".
-    devenv_config clone_repositories | while read -r url _; do
-        if [[ -z "$url" ]] || [[ "$url" == \#* ]]; then
-            continue
-        fi
+    (
+        clone_repositories=''
+        for config in "$config_dir"/*.sh; do
+            if [[ -f "$config" ]]; then
+                . "$config"
+            fi
+        done
 
-        printf '%s\n' "$url"
-    done
+        # The URL is the first word, so a trailing comment lands in "_".
+        while read -r url _; do
+            if [[ -z "$url" ]] || [[ "$url" == \#* ]]; then
+                continue
+            fi
+
+            printf '%s\n' "$url"
+        done <<< "$clone_repositories"
+    )
 }
 
 function clone_repositories() {

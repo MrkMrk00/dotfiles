@@ -2,8 +2,6 @@
 
 set -euo pipefail
 
-. "$HOME/.local/share/devenv/lib.sh"
-
 forward_agent=1
 debug=0
 machine_name=''
@@ -62,23 +60,6 @@ if ((forward_agent)) && type gpg-connect-agent > /dev/null 2>&1; then
     guest_socket="/run/user/$(id -u)/gnupg/S.gpg-agent"
     host_socket=$(gpgconf --list-dirs agent-extra-socket)
     ssh_args+=(-A -R "$guest_socket:$host_socket")
-fi
-
-# `secrets` in ~/.config/devenv/*.sh is an op inject template of KEY=VALUE lines.
-# All of them travel in one variable, so the guest sshd accepts a single fixed
-# name, and .bashrc in the guest unpacks it. --no-agent gives a session without them.
-secrets_template=$(devenv_config secrets)
-if ((forward_agent)) && [[ -n "${secrets_template//[[:space:]]/}" ]]; then
-    if ! type op > /dev/null 2>&1; then
-        echo 'secrets are configured but the 1Password CLI (op) is not installed' >&2
-        exit 1
-    fi
-
-    # Exported only to the ssh process, never on the command line, so the
-    # values do not show up in ps.
-    DEVENV_SECRETS=$(printf '%s' "$secrets_template" | op inject)
-    export DEVENV_SECRETS
-    ssh_args+=(-o SendEnv=DEVENV_SECRETS)
 fi
 
 kitten ssh "${ssh_args[@]}" "lima-$machine_name"
