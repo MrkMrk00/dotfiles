@@ -41,9 +41,10 @@
               gh
               jq
               yq
-              mongosh
               terramate
               apify-cli
+              sofka
+              mongodb-atlas-cli
 
               # LSPs
               stylua

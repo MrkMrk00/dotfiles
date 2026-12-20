@@ -44,6 +44,8 @@ provision:
   file: provision/00-base.sh
 - mode: system
   file: provision/10-docker.sh
+- mode: system
+  file: provision/15-tailscale.sh
 - mode: user
   file: provision/30-dotfiles.sh
 - mode: user
