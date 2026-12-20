@@ -3,8 +3,62 @@
 set -euo pipefail
 
 # Golden image for `devenv new <name>`. Extra arguments go to `limactl create`.
+#
+# Repositories listed in ~/.config/devenv/*.sh are cloned into ~/workspace of the
+# image, one SSH URL per line:
+#
+#   clone_repositories='
+#   git@github.com:org/repo.git
+#   '
 base='devenv-base'
 template="$HOME/.local/share/devenv/trixie.lima.yaml"
+config_dir="$HOME/.config/devenv"
+
+# Sourced in a subshell, so the config cannot change variables of this script.
+function load_clone_repositories() {
+    (
+        clone_repositories=''
+        for config in "$config_dir"/*.sh; do
+            if [[ -f "$config" ]]; then
+                . "$config"
+            fi
+        done
+
+        # The URL is the first word, so a trailing comment lands in "_".
+        while read -r url _; do
+            if [[ -z "$url" ]] || [[ "$url" == \#* ]]; then
+                continue
+            fi
+
+            printf '%s\n' "$url"
+        done <<< "$clone_repositories"
+    )
+}
+
+function clone_repositories() {
+    local repositories="$1"
+    local ssh_config_path
+
+    ssh_config_path=$(limactl ls --format='{{.SSHConfigFile}}' "$base")
+
+    # Own connection without the lima master, because a reused master would
+    # ignore -A. Git reads from /dev/null so it cannot eat the list on stdin.
+    printf '%s\n' "$repositories" | ssh -A \
+        -F "$ssh_config_path" \
+        -o ControlMaster=no \
+        -o ControlPath=none \
+        "lima-$base" \
+        'mkdir -p ~/workspace && while read -r url; do
+            name=$(basename "$url" .git)
+            if [ -d ~/workspace/"$name" ]; then
+                continue
+            fi
+
+            git clone --single-branch --filter=blob:none "$url" ~/workspace/"$name" < /dev/null
+        done'
+}
+
+repositories=$(load_clone_repositories)
 
 if limactl list --quiet | grep -qx "$base"; then
     limactl delete --force "$base"
@@ -12,6 +66,10 @@ fi
 
 limactl create --yes --name="$base" "$@" "$template"
 limactl start "$base"
+
+if [[ -n "$repositories" ]]; then
+    clone_repositories "$repositories"
+fi
 
 # Clones must not share identities that are created on first boot. Tailscale
 # makes a new machine key and systemd a new machine-id when they are missing.

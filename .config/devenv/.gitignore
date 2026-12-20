@@ -1,0 +1,3 @@
+# Local devenv config (*.sh), sourced by the devenv scripts. Not versioned.
+/*
+!.gitignore
