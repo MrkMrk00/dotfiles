@@ -33,4 +33,4 @@ if ! type "devenv-$cmd" > /dev/null 2>&1; then
     exit 1
 fi
 
-devenv-$cmd ${@:2}
+"devenv-$cmd" "${@:2}"

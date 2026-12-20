@@ -56,37 +56,37 @@ vim.filetype.add {
 }
 
 local plugins = {
-    { src = 'git@github.com:rose-pine/neovim.git', name = 'rose-pine' },
-    { src = 'git@github.com:nvim-lua/plenary.nvim.git' },
-    { src = 'git@github.com:tpope/vim-sleuth.git' },
-    { src = 'git@github.com:lukas-reineke/indent-blankline.nvim.git' },
-    { src = 'git@github.com:nvim-mini/mini.surround.git' },
-    { src = 'git@github.com:nvim-mini/mini.jump2d.git' },
+    { src = 'https://github.com/rose-pine/neovim.git', name = 'rose-pine' },
+    { src = 'https://github.com/nvim-lua/plenary.nvim.git' },
+    { src = 'https://github.com/tpope/vim-sleuth.git' },
+    { src = 'https://github.com/lukas-reineke/indent-blankline.nvim.git' },
+    { src = 'https://github.com/nvim-mini/mini.surround.git' },
+    { src = 'https://github.com/nvim-mini/mini.jump2d.git' },
 
     -- Treesitter
-    { src = 'git@github.com:nvim-treesitter/nvim-treesitter.git', version = 'main' },
-    { src = 'git@github.com:windwp/nvim-ts-autotag.git' },
-    { src = 'git@github.com:nvim-treesitter/nvim-treesitter-textobjects.git', version = 'main' },
+    { src = 'https://github.com/nvim-treesitter/nvim-treesitter.git', version = 'main' },
+    { src = 'https://github.com/windwp/nvim-ts-autotag.git' },
+    { src = 'https://github.com/nvim-treesitter/nvim-treesitter-textobjects.git', version = 'main' },
 
     -- LSP
-    { src = 'git@github.com:neovim/nvim-lspconfig.git' },
+    { src = 'https://github.com/neovim/nvim-lspconfig.git' },
 
     -- Formatter
-    { src = 'git@github.com:stevearc/conform.nvim.git' },
-    { src = 'git@github.com:mfussenegger/nvim-lint.git' },
+    { src = 'https://github.com/stevearc/conform.nvim.git' },
+    { src = 'https://github.com/mfussenegger/nvim-lint.git' },
 
     -- Fuzzy finder, UI select
-    { src = 'git@github.com:ibhagwan/fzf-lua.git' },
+    { src = 'https://github.com/ibhagwan/fzf-lua.git' },
 
     -- File manager
-    { src = 'git@github.com:stevearc/oil.nvim' },
+    { src = 'https://github.com/stevearc/oil.nvim' },
 
     -- Git
-    { src = 'git@github.com:lewis6991/gitsigns.nvim.git' },
-    { src = 'git@github.com:NeogitOrg/neogit.git' },
+    { src = 'https://github.com/lewis6991/gitsigns.nvim.git' },
+    { src = 'https://github.com/NeogitOrg/neogit.git' },
 
     -- Snippets
-    { src = 'git@github.com:L3MON4D3/LuaSnip.git' },
+    { src = 'https://github.com/L3MON4D3/LuaSnip.git' },
 }
 
 local lib = require 'config_lib'

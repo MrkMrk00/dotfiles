@@ -51,12 +51,12 @@
               oxlint
               tsgolint
               typescript-language-server
-              python315
-              python315Packages.jedi-language-server
-              python315Packages.mypy
-              python315Packages.flake8
-              python315Packages.pip
-              python315Packages.cfn-lint
+              python314
+              python314Packages.jedi-language-server
+              python314Packages.mypy
+              python314Packages.flake8
+              python314Packages.pip
+              python314Packages.cfn-lint
               go
               gopls
               golangci-lint
