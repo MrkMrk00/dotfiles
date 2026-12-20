@@ -179,9 +179,7 @@ provision:
         . /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh
 
         sudo loginctl enable-linger "$(whoami)"
-        NIXPKGS_ALLOW_UNFREE=1 nix profile add \
-          ~/dotfiles#default \
-          --impure
+        nix profile add ~/dotfiles#default
       fi
 
       if ! [[ -f ~/.ssh/known_hosts ]]; then

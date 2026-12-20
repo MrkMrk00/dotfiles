@@ -15,25 +15,10 @@
     {
       packages = forAllSystems (system:
         let
-          pkgs = nixpkgs.legacyPackages.${system};
-
-          # Custom binary script to run your complete update cycle
-          nix-up = pkgs.writeShellScriptBin "nix-up" ''
-            set -euo pipefail
-
-            echo "[nix-up] Updating dotfiles repo"
-            git -C ~/dotfiles pull --ff-only
-
-            echo "[nix-up] Updating flake.lock..."
-            nix flake update --flake ~/dotfiles
-
-            echo "[nix-up] Updating global system utilities profile..."
-            NIXPKGS_ALLOW_UNFREE=1 nix profile upgrade \
-                --impure \
-                dotfiles
-
-            echo "[nix-up] Environment successfully updated!"
-          '';
+          pkgs = import nixpkgs {
+            inherit system;
+            config.allowUnfree = true;
+          };
         in
         {
           default = pkgs.buildEnv {
@@ -52,7 +37,6 @@
               kubernetes-helm
               helmfile
               k3d
-              nix-up
               doppler
               gh
               jq

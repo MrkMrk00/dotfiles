@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+dotfiles="$HOME/dotfiles"
+update_flake=0
+
+while [[ -n "${1:-}" ]]; do
+    case "$1" in
+        '+nix')
+            update_flake=1
+            ;;
+        *)
+            echo "unexpected argument \"$1\"" >&2
+            echo "usage: devenv up [+nix]" >&2
+            exit 1
+            ;;
+    esac
+
+    shift 1
+done
+
+if ! type nix > /dev/null 2>&1; then
+    echo 'nix is not installed, run this inside the VM' >&2
+    exit 1
+fi
+
+echo '[devenv-up] pulling dotfiles'
+git -C "$dotfiles" pull --ff-only
+
+if ((update_flake)); then
+    echo '[devenv-up] updating flake.lock'
+    nix flake update --flake "$dotfiles"
+fi
+
+# The profile entry points at the local repo, so upgrade re-evaluates it with
+# the current flake.lock. Other entries are left alone on purpose.
+echo '[devenv-up] upgrading nix profile'
+nix profile upgrade dotfiles
+
+if ((update_flake)) && ! git -C "$dotfiles" diff --quiet -- flake.lock; then
+    echo '[devenv-up] flake.lock changed, commit and push it so other VMs get the same versions'
+fi
