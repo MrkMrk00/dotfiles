@@ -59,9 +59,7 @@ local plugins = {
     { src = 'https://github.com/rose-pine/neovim.git', name = 'rose-pine' },
     { src = 'https://github.com/nvim-lua/plenary.nvim.git' },
     { src = 'https://github.com/tpope/vim-sleuth.git' },
-    { src = 'https://github.com/lukas-reineke/indent-blankline.nvim.git' },
     { src = 'https://github.com/nvim-mini/mini.surround.git' },
-    { src = 'https://github.com/nvim-mini/mini.jump2d.git' },
 
     -- Treesitter
     { src = 'https://github.com/nvim-treesitter/nvim-treesitter.git', version = 'main' },
@@ -84,9 +82,6 @@ local plugins = {
     -- Git
     { src = 'https://github.com/lewis6991/gitsigns.nvim.git' },
     { src = 'https://github.com/NeogitOrg/neogit.git' },
-
-    -- Snippets
-    { src = 'https://github.com/L3MON4D3/LuaSnip.git' },
 }
 
 local lib = require 'config_lib'
@@ -94,11 +89,6 @@ lib.pack_on_plugin_change('nvim-treesitter', function()
     local do_update = require('nvim-treesitter.install').update { with_sync = true }
 
     do_update()
-end)
-lib.pack_on_plugin_change('LuaSnip', function(ev)
-    local makepath = ev.data.path
-
-    vim.notify(vim.fn.system { 'make', '-C', makepath, 'install_jsregexp' })
 end)
 
 lib.pack_register_plugins(plugins)
@@ -368,21 +358,6 @@ vim.api.nvim_create_autocmd('LspAttach', {
     end,
 })
 
--- Snippets ======================
-require('luasnip.loaders.from_lua').lazy_load { paths = { './snippets' } }
-
-vim.keymap.set('i', '<C-E>', function()
-    require('luasnip').expand()
-end, { silent = true, desc = 'Expand snippet' })
-vim.keymap.set({ 'i', 's' }, '<C-J>', function()
-    require('luasnip').jump(1)
-end, { silent = true, desc = 'Go to next placeholder in snippet' })
-vim.keymap.set({ 'i', 's' }, '<C-K>', function()
-    require('luasnip').jump(-1)
-end, { silent = true, desc = 'Go to previous placeholder in snippet' })
-
--- END Snippets ==================
-
 local oil = require 'oil'
 oil.setup {
     view_options = {
@@ -411,33 +386,4 @@ vim.cmd [[
     highlight InCursor guifg=white guibg=blue
 ]]
 
-local ibl_patterns = { '*.yaml', '*.yml', '*.yaml.gotmpl' }
-
-vim.api.nvim_create_autocmd('BufEnter', {
-    group = global_augroup,
-    pattern = ibl_patterns,
-    callback = function()
-        require('ibl').setup {
-            enabled = true,
-        }
-    end,
-})
-
-vim.api.nvim_create_autocmd('BufLeave', {
-    group = global_augroup,
-    pattern = ibl_patterns,
-    callback = function()
-        require('ibl').setup {
-            enabled = false,
-        }
-    end,
-})
-
 require('mini.surround').setup()
-require('mini.jump2d').setup {
-    mappings = {
-        start_jumping = 'gj',
-    },
-    view = { dim = true },
-    silent = true,
-}
