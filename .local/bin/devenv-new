@@ -47,7 +47,8 @@ else
         exit 1
     fi
 
-    limactl clone "$@" "$base" "$machine_name"
+    # No prompt to start the clone, it is started below for both cases.
+    limactl clone --tty=false "$@" "$base" "$machine_name"
 fi
 
 limactl start "$machine_name"
