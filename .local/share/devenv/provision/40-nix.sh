@@ -26,7 +26,8 @@ fi
 . /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh
 
 sudo loginctl enable-linger "$(whoami)"
-nix profile add ~/dotfiles#default
+# Lima passes param.Profile from the yaml as PARAM_Profile.
+nix profile add "$HOME/dotfiles#${PARAM_Profile:-default}"
 
 mkdir -p "$(dirname "$marker")"
 touch "$marker"

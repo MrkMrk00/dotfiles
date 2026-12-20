@@ -2,17 +2,62 @@
 
 set -euo pipefail
 
+# `devenv new ops` creates the ops VM fresh from the template, never from the
+# golden image. Any other name is a clone of the image from `devenv bake`.
+# Extra arguments go to `limactl create` or `limactl clone`.
+base='devenv-base'
+template="$HOME/.local/share/devenv/trixie.lima.yaml"
+
 machine_name="${1:-}"
-if [[ -z "$machine_name" ]]; then
-    echo 'please provide the machine name' >&2
+if [[ -z "$machine_name" ]] || [[ "$machine_name" =~ ^- ]]; then
+    echo 'usage: devenv new <name> [limactl args...]' >&2
     exit 1
 fi
 
-limactl create --yes --name="$machine_name" ~/.local/share/devenv/trixie.lima.yaml
+shift 1
+
+if [[ "$machine_name" == "$base" ]]; then
+    echo "\"$base\" is the golden image, use devenv bake" >&2
+    exit 1
+fi
+
+function instance_exists() {
+    limactl list --quiet | grep -qx "$1"
+}
+
+if [[ "$machine_name" == 'ops' ]]; then
+    if instance_exists ops; then
+        read -r -p 'ops exists, delete and recreate? [y/N] ' answer
+        if [[ "$answer" != 'y' ]]; then
+            exit 1
+        fi
+
+        limactl delete --force ops
+    fi
+
+    limactl create --yes --name=ops --set '.param.Profile = "ops"' "$@" "$template"
+else
+    if ! instance_exists "$base"; then
+        echo "no golden image \"$base\", run devenv bake first" >&2
+        exit 1
+    fi
+
+    if instance_exists "$machine_name"; then
+        echo "\"$machine_name\" already exists" >&2
+        exit 1
+    fi
+
+    limactl clone "$@" "$base" "$machine_name"
+fi
+
 limactl start "$machine_name"
 
 # Public keys only, so commits can be verified in the guest. --no-autostart keeps
 # a guest gpg-agent from starting and taking the socket path of the forwarded one.
 if type gpg > /dev/null 2>&1; then
     gpg --export | limactl shell "$machine_name" gpg --no-autostart --import --quiet
+fi
+
+if [[ "$machine_name" != 'ops' ]]; then
+    echo "cloned from $base, run devenv up inside the VM to get the latest dotfiles and packages"
 fi

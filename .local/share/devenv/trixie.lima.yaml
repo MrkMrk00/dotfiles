@@ -33,6 +33,10 @@ ssh:
 
 upgradePackages: true
 
+# Flake output installed by provision/40-nix.sh. `devenv new --ops` sets it to "ops".
+param:
+  Profile: default
+
 containerd:
   system: false
   user: false

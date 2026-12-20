@@ -33,10 +33,20 @@ if ((update_flake)); then
     nix flake update --flake "$dotfiles"
 fi
 
-# The profile entry points at the local repo, so upgrade re-evaluates it with
-# the current flake.lock. Other entries are left alone on purpose.
-echo '[devenv-up] upgrading nix profile'
-nix profile upgrade dotfiles
+# Found by flake URL, because the entry name differs between the default and
+# ops outputs. Other entries are left alone on purpose.
+entry=$(nix profile list --json \
+    | jq -r --arg url "git+file://$dotfiles" \
+        '.elements | to_entries[] | select(.value.originalUrl | startswith($url)) | .key')
+
+if [[ -z "$entry" ]]; then
+    echo "[devenv-up] no nix profile entry from $dotfiles found" >&2
+    exit 1
+fi
+
+# The entry points at the local repo, so upgrade re-evaluates it with the current flake.lock.
+echo "[devenv-up] upgrading nix profile entry $entry"
+nix profile upgrade "$entry"
 
 if ((update_flake)) && ! git -C "$dotfiles" diff --quiet -- flake.lock; then
     echo '[devenv-up] flake.lock changed, commit and push it so other VMs get the same versions'

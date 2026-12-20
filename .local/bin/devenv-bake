@@ -1,0 +1,24 @@
+#!/bin/bash
+
+set -euo pipefail
+
+# Golden image for `devenv new <name>`. Extra arguments go to `limactl create`.
+base='devenv-base'
+template="$HOME/.local/share/devenv/trixie.lima.yaml"
+
+if limactl list --quiet | grep -qx "$base"; then
+    limactl delete --force "$base"
+fi
+
+limactl create --yes --name="$base" "$@" "$template"
+limactl start "$base"
+
+# Clones must not share identities that are created on first boot. Tailscale
+# makes a new machine key and systemd a new machine-id when they are missing.
+limactl shell "$base" sudo sh -c '
+    systemctl stop tailscaled
+    rm -f /var/lib/tailscale/tailscaled.state
+    truncate -s 0 /etc/machine-id
+'
+
+limactl stop "$base"
