@@ -5,7 +5,6 @@ vim.g.maplocalleader = ' '
 vim.opt.number = true
 vim.opt.relativenumber = true
 vim.opt.swapfile = false
-vim.opt.showmode = true
 vim.opt.signcolumn = 'yes'
 vim.opt.cursorline = true
 
@@ -19,13 +18,10 @@ vim.opt.scrolloff = 10
 
 vim.opt.ignorecase = true
 vim.opt.smartcase = true
-vim.opt.hlsearch = true
 
-vim.opt.laststatus = 2
 vim.opt.inccommand = 'split'
 vim.opt.splitright = true
 vim.opt.splitbelow = true
-vim.opt.termguicolors = true
 vim.opt.undofile = true
 
 vim.opt.spell = true
@@ -42,7 +38,7 @@ vim.api.nvim_create_autocmd('TextYankPost', {
     desc = 'Highlight when yanking (copying) text',
     group = global_augroup,
     callback = function()
-        vim.highlight.on_yank()
+        vim.hl.on_yank()
     end,
 })
 
@@ -86,9 +82,7 @@ local plugins = {
 
 local lib = require 'config_lib'
 lib.pack_on_plugin_change('nvim-treesitter', function()
-    local do_update = require('nvim-treesitter.install').update { with_sync = true }
-
-    do_update()
+    require('nvim-treesitter').update():wait(300000)
 end)
 
 lib.pack_register_plugins(plugins)
@@ -170,8 +164,8 @@ end, { expr = true })
 
 vim.api.nvim_create_autocmd('LspAttach', {
     group = global_augroup,
-    callback = function()
-        vim.opt.omnifunc = 'v:lua.vim.lsp.omnifunc'
+    callback = function(args)
+        vim.bo[args.buf].omnifunc = 'v:lua.vim.lsp.omnifunc'
     end,
 })
 
@@ -227,13 +221,34 @@ local ts = require 'nvim-treesitter'
 ts.setup {
     install_dir = vim.fn.stdpath 'data' .. '/treesitter',
 }
-ts.install { 'stable' }
+vim.g.ts_languages = {
+    'bash',
+    'go',
+    'gomod',
+    'gosum',
+    'hcl',
+    'terraform',
+    'helm',
+    'yaml',
+    'json',
+    'toml',
+    'ini',
+    'javascript',
+    'typescript',
+    'tsx',
+    'python',
+    'dockerfile',
+    'nix',
+    'diff',
+    'gitcommit',
+    'sql',
+}
+ts.install(vim.g.ts_languages)
 
 vim.api.nvim_create_autocmd('FileType', {
     group = global_augroup,
-    pattern = ts.get_installed(),
     callback = function()
-        vim.treesitter.start()
+        pcall(vim.treesitter.start)
     end,
 })
 
@@ -280,7 +295,7 @@ vim.keymap.set({ 'n', 'x', 'o' }, 't', ts_repeat_move.builtin_t_expr, { expr = t
 vim.keymap.set({ 'n', 'x', 'o' }, 'T', ts_repeat_move.builtin_T_expr, { expr = true })
 
 vim.opt.foldmethod = 'expr'
-vim.opt.foldexpr = 'nvim_treesitter#foldexpr()'
+vim.opt.foldexpr = 'v:lua.vim.treesitter.foldexpr()'
 vim.opt.foldlevel = 99
 
 require('nvim-ts-autotag').setup {
@@ -297,14 +312,13 @@ fzf.setup {
     { 'telescope', 'borderless-full' },
     files = {
         cwd_prompt = false,
-        follow = true,
     },
     defaults = {
         prompt = '',
     },
     grep = {
         hidden = true,
-        follow = true,
+        rg_opts = '--column --line-number --no-heading --color=always --smart-case --max-columns=4096 --glob=!.git/ -e',
     },
 }
 fzf.register_ui_select()
@@ -344,17 +358,19 @@ vim.keymap.del('n', 'gO')
 
 vim.api.nvim_create_autocmd('LspAttach', {
     group = global_augroup,
-    callback = function()
-        vim.keymap.set('n', 'gr', fzf.lsp_references)
-        vim.keymap.set('n', 'gi', fzf.lsp_implementations)
-        vim.keymap.set('n', 'gt', fzf.lsp_typedefs)
-        vim.keymap.set('n', 'gd', fzf.lsp_definitions)
-        vim.keymap.set('n', 'gD', fzf.lsp_declarations)
-        vim.keymap.set({ 'n', 'v' }, '<leader>ca', fzf.lsp_code_actions)
-        vim.keymap.set('n', '<leader>ws', fzf.lsp_live_workspace_symbols)
+    callback = function(args)
+        local opts = { buffer = args.buf }
+
+        vim.keymap.set('n', 'gr', fzf.lsp_references, opts)
+        vim.keymap.set('n', 'gi', fzf.lsp_implementations, opts)
+        vim.keymap.set('n', 'gt', fzf.lsp_typedefs, opts)
+        vim.keymap.set('n', 'gd', fzf.lsp_definitions, opts)
+        vim.keymap.set('n', 'gD', fzf.lsp_declarations, opts)
+        vim.keymap.set({ 'n', 'v' }, '<leader>ca', fzf.lsp_code_actions, opts)
+        vim.keymap.set('n', '<leader>ws', fzf.lsp_live_workspace_symbols, opts)
 
         -- remap vim.diagnostic.setloclist to use fzf instead
-        vim.keymap.set('n', '<leader>wq', fzf.lsp_workspace_diagnostics)
+        vim.keymap.set('n', '<leader>wq', fzf.lsp_workspace_diagnostics, opts)
     end,
 })
 
